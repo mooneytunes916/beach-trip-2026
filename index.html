@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Hano-Mooneys 🌊</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --bg:#ffffff;--bg2:#f5f4f0;--bg3:#eeece7;
+    --text:#1a1a1a;--text2:#6b6860;--text3:#a09e99;
+    --border:rgba(0,0,0,.1);--border2:rgba(0,0,0,.18);
+    --green:#1D9E75;--green-bg:#E1F5EE;--green-text:#0F6E56;
+    --amber-bg:#FAEEDA;--amber-text:#854F0B;
+    --blue-bg:#E6F1FB;--blue-text:#185FA5;
+    --purple-bg:#EEEDFE;--purple-text:#534AB7;
+    --radius:8px;--radius-lg:12px;--radius-xl:16px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+      --border:rgba(255,255,255,.1);--border2:rgba(255,255,255,.18);
+    }
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+  .app{max-width:680px;margin:0 auto;padding:1.5rem 1rem 5rem;}
+
+  /* HERO */
+  .hero{text-align:center;padding:2rem 1rem 1.25rem;}
+  .hero-waves{font-size:2rem;letter-spacing:6px;margin-bottom:.5rem;cursor:pointer;user-select:none;display:inline-block;}
+  .hero h1{font-family:'Fraunces',serif;font-size:2.1rem;font-weight:400;color:var(--text);line-height:1.2;margin-bottom:.3rem;}
+  .hero-sub{font-size:13px;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;}
+
+  /* TABS */
+  .tabs{display:flex;gap:4px;background:var(--bg2);border-radius:var(--radius-lg);padding:4px;margin:1.5rem 0 1.25rem;}
+  .tab{flex:1;padding:8px 4px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text2);border-radius:var(--radius);cursor:pointer;transition:all .15s;font-weight:400;}
+  .tab.active{background:var(--bg);color:var(--text);font-weight:500;border:.5px solid var(--border);}
+  .section{display:none;}.section.active{display:block;}
+  .section-title{font-family:'Fraunces',serif;font-size:1rem;font-weight:400;font-style:italic;color:var(--text2);margin-bottom:10px;margin-top:4px;}
+
+  /* CARDS */
+  .card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:12px;}
+  .card-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px;}
+
+  /* STATS */
+  .summary-bar{display:flex;gap:10px;margin-bottom:1.25rem;}
+  .stat{background:var(--bg2);border-radius:var(--radius);padding:10px 14px;flex:1;text-align:center;}
+  .stat-num{font-family:'Fraunces',serif;font-size:1.5rem;color:var(--text);line-height:1;}
+  .stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;}
+
+  /* FAMILY CARDS */
+  .family-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:12px;}
+  .family-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .family-name{font-family:'Fraunces',serif;font-size:1.05rem;font-weight:400;color:var(--text);}
+  .status-pill{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:3px 10px;border-radius:99px;font-weight:500;}
+  .pill-pending{background:var(--amber-bg);color:var(--amber-text);}
+  .pill-responded{background:var(--green-bg);color:var(--green-text);}
+  .member-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:.5px solid var(--border);font-size:13px;}
+  .member-row:last-child{border-bottom:none;}
+  .member-name{flex:1;color:var(--text);}
+  .member-type{font-size:11px;color:var(--text2);background:var(--bg2);border-radius:var(--radius);padding:2px 8px;}
+  .member-dates{font-size:11px;color:var(--text2);}
+
+  /* DATE STRIP */
+  .date-strip{display:flex;gap:4px;margin:8px 0 4px;overflow-x:auto;padding-bottom:4px;}
+  .date-cell{min-width:44px;height:48px;border-radius:var(--radius);border:.5px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .12s;flex-shrink:0;background:var(--bg);}
+  .date-cell.selected{background:var(--green);border-color:var(--green);}
+  .date-cell.selected .dc-day,.date-cell.selected .dc-num{color:#fff;}
+  .date-cell:hover:not(.selected){background:var(--bg2);}
+  .dc-day{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}
+  .dc-num{font-size:16px;font-weight:500;color:var(--text);line-height:1.2;}
+  .date-hint{font-size:11px;color:var(--text3);margin-top:4px;}
+
+  /* SURVEY */
+  .survey-q{margin-bottom:1.5rem;}
+  .survey-q-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:10px;line-height:1.4;}
+  .vote-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
+  .vote-btn{padding:10px 8px;border:.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);text-align:center;transition:all .12s;line-height:1.3;}
+  .vote-btn:hover{background:var(--bg2);}
+  .vote-btn.voted{background:var(--green-bg);border-color:var(--green);color:var(--green-text);font-weight:500;}
+  .vote-count{font-size:10px;color:var(--text3);margin-top:3px;}
+  .vote-btn.voted .vote-count{color:var(--green-text);}
+  .vote-bar-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:.5px solid var(--border);}
+  .vote-bar-row:last-child{border-bottom:none;}
+  .vote-bar-label{font-size:13px;color:var(--text);width:140px;flex-shrink:0;}
+  .vote-bar-track{flex:1;height:8px;background:var(--bg2);border-radius:99px;overflow:hidden;}
+  .vote-bar-fill{height:100%;background:var(--green);border-radius:99px;transition:width .3s;}
+  .vote-bar-num{font-size:12px;color:var(--text2);width:20px;text-align:right;flex-shrink:0;}
+
+  /* RESTRICTIONS */
+  .rtags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  .rtag{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border-radius:99px;padding:4px 12px;font-size:12px;color:var(--text);}
+  .rtag button{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;line-height:1;padding:0;}
+
+  /* DRINKS */
+  .drink-option{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:.5px solid var(--border);font-size:13px;}
+  .drink-option:last-child{border-bottom:none;}
+  .drink-option input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);flex-shrink:0;}
+
+  /* GROCERY */
+  .grocery-section{margin-bottom:16px;}
+  .grocery-section-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .grocery-section-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);font-weight:500;}
+  .src-badge{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:500;}
+  .src-auto{background:var(--blue-bg);color:var(--blue-text);}
+  .src-votes{background:var(--purple-bg);color:var(--purple-text);}
+  .src-drinks{background:var(--amber-bg);color:var(--amber-text);}
+  .src-manual{background:var(--bg2);color:var(--text2);}
+  .grocery-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:.5px solid var(--border);font-size:13px;}
+  .grocery-item:last-child{border-bottom:none;}
+  .grocery-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--green);flex-shrink:0;}
+  .grocery-item.done .gitem-text{text-decoration:line-through;color:var(--text3);}
+  .cat-badge{font-size:10px;text-transform:uppercase;letter-spacing:.5px;padding:2px 7px;border-radius:var(--radius);background:var(--bg2);color:var(--text2);flex-shrink:0;}
+  .rm-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;line-height:1;padding:0 2px;flex-shrink:0;}
+
+  /* ROOMS */
+  .floor-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);font-weight:500;margin:1.25rem 0 8px;display:flex;align-items:center;gap:8px;}
+  .floor-label::after{content:'';flex:1;height:.5px;background:var(--border);}
+  .room-card{background:var(--bg);border:.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:10px;}
+  .room-title{font-family:'Fraunces',serif;font-size:1.05rem;font-weight:400;color:var(--text);}
+  .room-meta{font-size:12px;color:var(--text2);margin-top:2px;}
+  .bed-icons{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+  .bed-icon{font-size:11px;background:var(--bg2);border-radius:var(--radius);padding:3px 8px;color:var(--text2);}
+  .cap-pill{font-size:10px;padding:3px 10px;border-radius:99px;font-weight:500;}
+  .cap-ok{background:var(--green-bg);color:var(--green-text);}
+  .cap-warn{background:var(--amber-bg);color:var(--amber-text);}
+  .cap-over{background:#FCEBEB;color:#A32D2D;}
+  .pool-person{display:inline-flex;align-items:center;gap:6px;border:.5px solid var(--border2);border-radius:99px;padding:4px 12px;font-size:12px;cursor:pointer;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;transition:all .12s;margin:3px;}
+  .pool-person:hover{background:var(--bg2);}
+  .mini-av{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:500;flex-shrink:0;}
+  .unassign-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:14px;padding:0;}
+
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:200;padding:1rem;}
+  .modal{background:var(--bg);border-radius:var(--radius-xl);border:.5px solid var(--border);padding:1.5rem;max-width:460px;width:100%;max-height:90vh;overflow-y:auto;}
+  .modal h2{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:400;margin-bottom:1rem;color:var(--text);}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;}
+  .form-grid{display:grid;gap:10px;}
+  .field{flex:1;min-width:110px;}
+  label{font-size:12px;color:var(--text2);display:block;margin-bottom:3px;}
+  input[type=text],select,textarea{font-family:'DM Sans',sans-serif;width:100%;background:var(--bg);color:var(--text);border:.5px solid var(--border2);border-radius:var(--radius);padding:8px 10px;font-size:14px;outline:none;}
+  input[type=text]:focus,select:focus{border-color:var(--green);}
+  .members-builder{margin-top:6px;border:.5px solid var(--border);border-radius:var(--radius);padding:8px 10px;}
+  .members-list{margin-bottom:6px;min-height:22px;}
+  .mtag{display:inline-flex;align-items:center;gap:5px;background:var(--bg2);border-radius:99px;padding:3px 10px;font-size:12px;margin:2px;color:var(--text);}
+  .mtag button{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:0;}
+
+  /* BUTTONS */
+  .btn{font-family:'DM Sans',sans-serif;font-size:13px;padding:8px 16px;border-radius:var(--radius);cursor:pointer;font-weight:500;border:.5px solid var(--border2);background:var(--bg);color:var(--text);transition:all .12s;}
+  .btn:hover{background:var(--bg2);}
+  .btn-primary{background:var(--green);color:#fff;border-color:var(--green);}
+  .btn-primary:hover{background:var(--green-text);}
+  .btn-sm{font-size:12px;padding:6px 12px;}
+  .btn-danger{background:#FCEBEB;color:#A32D2D;border-color:#F09595;}
+
+  .empty-state{font-size:13px;color:var(--text3);font-style:italic;padding:4px 0;}
+  .flex-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .3s;z-index:300;pointer-events:none;white-space:nowrap;}
+  .toast.show{opacity:1;}
+
+  /* LOADING */
+  .loading{text-align:center;padding:3rem;color:var(--text2);font-style:italic;}
+  .spinner{display:inline-block;width:20px;height:20px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .grocery-summary{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+  .gstat{background:var(--bg2);border-radius:var(--radius);padding:8px 12px;font-size:12px;color:var(--text2);}
+  .gsnum{font-weight:500;color:var(--text);}
+  .rooms-summary{display:flex;gap:10px;margin-bottom:1.25rem;}
+  .assign-row{margin-top:8px;display:flex;gap:8px;}
+  .assigned-list{margin-top:8px;border-top:.5px solid var(--border);padding-top:8px;}
+  .assigned-person{display:flex;align-items:center;justify-content:space-between;padding:4px 0;font-size:13px;}
+  .assigned-person-name{display:flex;align-items:center;gap:7px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="hero">
+    <div class="hero-waves" id="wave-trigger">🌊 🏖️ 🌊</div>
+    <h1>The Hano-Mooneys 🌊</h1>
+    <div class="hero-sub">July 18 – 25 &nbsp;·&nbsp; La Selva Beach</div>
+  </div>
+
+  <div class="tabs" id="tab-bar">
+    <button class="tab active" onclick="showTab('rsvp',this)">Who's Coming</button>
+    <button class="tab" onclick="showTab('food',this)">Food Survey</button>
+    <button class="tab" onclick="showTab('grocery',this)">Grocery</button>
+  </div>
+
+  <!-- WHO'S COMING -->
+  <div class="section active" id="tab-rsvp">
+    <div class="summary-bar">
+      <div class="stat"><div class="stat-num" id="s-responded">–</div><div class="stat-label">Responded</div></div>
+      <div class="stat"><div class="stat-num" id="s-pending">–</div><div class="stat-label">Pending</div></div>
+      <div class="stat"><div class="stat-num" id="s-guests">–</div><div class="stat-label">Total guests</div></div>
+    </div>
+    <p class="section-title">tap your family name to fill in your dates & crew</p>
+    <div id="family-list"><div class="loading"><span class="spinner"></span>Loading...</div></div>
+  </div>
+
+  <!-- FOOD SURVEY -->
+  <div class="section" id="tab-food">
+    <p class="section-title">let the people decide 🗳️</p>
+    <div class="card survey-q">
+      <div class="card-label">Dinner themes — vote for your faves</div>
+      <div class="survey-q-title">Top picks auto-populate the grocery list.</div>
+      <div class="vote-grid" id="dinner-votes"></div>
+      <div style="margin-top:14px;border-top:.5px solid var(--border);padding-top:12px;">
+        <div class="card-label" style="margin-bottom:8px;">Live results</div>
+        <div id="dinner-results"></div>
+      </div>
+    </div>
+    <div class="card survey-q">
+      <div class="card-label">Who wants to cook?</div>
+      <div class="survey-q-title">Claim a night — ingredients auto-suggest to grocery list.</div>
+      <div id="cook-list" style="margin-bottom:10px;"></div>
+      <div class="flex-row">
+        <select id="cook-day" style="flex:1;min-width:120px;"></select>
+        <input type="text" id="cook-name" placeholder="Your name" style="flex:1;min-width:100px;" />
+        <input type="text" id="cook-meal" placeholder="What are you making?" style="flex:2;min-width:140px;" />
+        <button class="btn btn-primary btn-sm" onclick="addCook()">Claim it</button>
+      </div>
+    </div>
+    <div class="card survey-q">
+      <div class="card-label">Dietary restrictions & allergies</div>
+      <div class="survey-q-title">Anything the cook crew should know?</div>
+      <div class="rtags" id="rtags"></div>
+      <div class="flex-row">
+        <input type="text" id="restriction-input" placeholder="e.g. nut allergy, vegetarian..." style="flex:2;min-width:130px;" />
+        <input type="text" id="restriction-who" placeholder="Who?" style="flex:1;min-width:90px;" />
+        <button class="btn btn-sm" onclick="addRestriction()">Add</button>
+      </div>
+    </div>
+    <div class="card survey-q">
+      <div class="card-label">Drinks to stock up on</div>
+      <div class="survey-q-title">Check everything you'd want in the cooler — auto-adds to grocery list.</div>
+      <div id="drink-list"></div>
+    </div>
+  </div>
+
+  <!-- GROCERY -->
+  <div class="section" id="tab-grocery">
+    <p class="section-title">builds itself as people respond ✨</p>
+    <div class="grocery-summary" id="grocery-summary"></div>
+    <div class="grocery-section">
+      <div class="grocery-section-header"><span class="grocery-section-label">From cook nights</span><span class="src-badge src-auto">auto</span></div>
+      <div class="card" id="grocery-cook-list"></div>
+    </div>
+    <div class="grocery-section">
+      <div class="grocery-section-header"><span class="grocery-section-label">From dinner votes</span><span class="src-badge src-votes">auto</span></div>
+      <div class="card" id="grocery-votes-list"></div>
+    </div>
+    <div class="grocery-section">
+      <div class="grocery-section-header"><span class="grocery-section-label">Drinks</span><span class="src-badge src-drinks">auto</span></div>
+      <div class="card" id="grocery-drinks-list"></div>
+    </div>
+    <div class="grocery-section">
+      <div class="grocery-section-header"><span class="grocery-section-label">Manual additions</span><span class="src-badge src-manual">manual</span></div>
+      <div class="card"><div id="grocery-manual-list"></div></div>
+      <div class="card" style="margin-top:8px;">
+        <div class="card-label">Add an item</div>
+        <div class="flex-row" style="margin-top:6px;">
+          <input type="text" id="grocery-input" placeholder="Item name..." style="flex:2;min-width:150px;" />
+          <select id="grocery-cat" style="flex:1;min-width:110px;">
+            <option>Produce</option><option>Meat</option><option>Dairy</option>
+            <option>Drinks</option><option>Snacks</option><option>Pantry</option><option>Other</option>
+          </select>
+          <button class="btn" onclick="addManualGrocery()">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOMS (hidden) -->
+  <div class="section" id="tab-rooms">
+    <p class="section-title">your planning view 🔒</p>
+    <div class="rooms-summary" id="rooms-summary"></div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-label">Unassigned people</div>
+      <div id="unassigned-pool" style="padding-top:4px;"></div>
+    </div>
+    <div class="floor-label">Entry floor</div>
+    <div class="room-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div><div class="room-title">Twin / Twin Room</div><div class="room-meta">Entry floor · Full bath shared</div><div class="bed-icons"><span class="bed-icon">Twin</span><span class="bed-icon">Twin</span></div></div>
+        <span class="cap-pill cap-ok" id="cap-0">0 / 3</span>
+      </div>
+      <div class="assign-row"><select id="assign-sel-0" style="flex:1;"></select><button class="btn btn-sm" onclick="assignPerson(0)">Assign</button></div>
+      <div class="assigned-list" id="assigned-0"></div>
+    </div>
+    <div class="room-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div><div class="room-title">Queen Room</div><div class="room-meta">Entry floor · Full bath shared</div><div class="bed-icons"><span class="bed-icon">Queen</span></div></div>
+        <span class="cap-pill cap-ok" id="cap-1">0 / 2</span>
+      </div>
+      <div class="assign-row"><select id="assign-sel-1" style="flex:1;"></select><button class="btn btn-sm" onclick="assignPerson(1)">Assign</button></div>
+      <div class="assigned-list" id="assigned-1"></div>
+    </div>
+    <div class="floor-label">Basement</div>
+    <div class="room-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div><div class="room-title">King Room</div><div class="room-meta">Basement · Extra space · Full bath shared</div><div class="bed-icons"><span class="bed-icon">King</span></div></div>
+        <span class="cap-pill cap-ok" id="cap-2">0 / 2</span>
+      </div>
+      <div class="assign-row"><select id="assign-sel-2" style="flex:1;"></select><button class="btn btn-sm" onclick="assignPerson(2)">Assign</button></div>
+      <div class="assigned-list" id="assigned-2"></div>
+    </div>
+    <div class="room-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div><div class="room-title">Queen Room</div><div class="room-meta">Basement · Full bath shared</div><div class="bed-icons"><span class="bed-icon">Queen</span></div></div>
+        <span class="cap-pill cap-ok" id="cap-3">0 / 2</span>
+      </div>
+      <div class="assign-row"><select id="assign-sel-3" style="flex:1;"></select><button class="btn btn-sm" onclick="assignPerson(3)">Assign</button></div>
+      <div class="assigned-list" id="assigned-3"></div>
+    </div>
+    <div class="card" style="margin-top:8px;">
+      <div class="card-label">Bathrooms</div>
+      <div style="font-size:13px;color:var(--text2);line-height:2;">Entry floor — 1 full bath · 1 half bath<br>Basement — 1 full bath</div>
+    </div>
+  </div>
+</div>
+
+<!-- RSVP MODAL -->
+<div class="overlay" id="modal" style="display:none;">
+  <div class="modal">
+    <h2 id="modal-title">RSVP</h2>
+    <div class="form-grid">
+      <div><label>Family / name</label><input type="text" id="f-name" placeholder="e.g. Mace & Scott" /></div>
+      <div>
+        <label>Which nights are you staying?</label>
+        <div class="date-strip" id="modal-dates"></div>
+        <div class="date-hint" id="date-hint">Tap to select your nights</div>
+      </div>
+      <div>
+        <label>Who's coming?</label>
+        <div class="members-builder">
+          <div class="members-list" id="members-tags"></div>
+          <div class="flex-row" style="margin-top:4px;">
+            <input type="text" id="m-name" placeholder="Name" style="flex:1;min-width:90px;" />
+            <select id="m-type" style="width:auto;">
+              <option value="adult">Adult</option><option value="kid">Kid</option><option value="infant">Infant</option>
+            </select>
+            <button class="btn btn-sm" onclick="addMember()">Add</button>
+          </div>
+        </div>
+      </div>
+      <div><label>Notes (room requests, dietary, anything)</label><input type="text" id="f-notes" placeholder="Optional..." /></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRSVP()">Save RSVP</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://dobhoshzrnwumokvmnzk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_E62x_zqsN7EJ8QOgpoODbg_gC-97zVn';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const TRIP_DAYS=[{day:'Sat',num:'18',idx:0},{day:'Sun',num:'19',idx:1},{day:'Mon',num:'20',idx:2},{day:'Tue',num:'21',idx:3},{day:'Wed',num:'22',idx:4},{day:'Thu',num:'23',idx:5},{day:'Fri',num:'24',idx:6}];
+const DAY_LABELS=['Sat Jul 18','Sun Jul 19','Mon Jul 20','Tue Jul 21','Wed Jul 22','Thu Jul 23','Fri Jul 24'];
+const COLORS=[
+  {bg:'#E6F1FB',c:'#185FA5'},{bg:'#E1F5EE',c:'#0F6E56'},{bg:'#FAEEDA',c:'#854F0B'},
+  {bg:'#FAECE7',c:'#993C1D'},{bg:'#EEEDFE',c:'#534AB7'},{bg:'#FBEAF0',c:'#993556'},{bg:'#EAF3DE',c:'#3B6D11'}
+];
+const FAMILIES=[
+  {id:'mooney',name:'Mooney',colorIdx:0},
+  {id:'shaina',name:'Shaina + kids',colorIdx:1},
+  {id:'mace',name:'Mace & Scott',colorIdx:2},
+  {id:'erin',name:'Erin, Liam & Lucy',colorIdx:3},
+  {id:'ethan',name:'Ethan & Roxeanne',colorIdx:4},
+  {id:'janet',name:'Janet & Bill',colorIdx:5},
+];
+const DINNER_OPTIONS=[
+  {id:'taco',label:'Taco night 🌮',votes:0,ingredients:['Tortillas','Ground beef or chicken','Shredded cheese','Salsa & guac','Sour cream','Lettuce & tomato']},
+  {id:'seafood',label:'Seafood feast 🦞',votes:0,ingredients:['Fresh fish or shrimp','Lemon & garlic','Butter','Corn on the cob','Coleslaw mix']},
+  {id:'bbq',label:'BBQ & grill 🔥',votes:0,ingredients:['Burgers & buns','Steaks or chicken','BBQ sauce','Corn on the cob','Potato salad ingredients']},
+  {id:'pasta',label:'Pasta night 🍝',votes:0,ingredients:['Pasta (various)','Marinara sauce','Garlic bread','Parmesan','Italian sausage']},
+  {id:'sushi',label:'Sushi spread 🍱',votes:0,ingredients:['Sushi rice','Nori sheets','Cucumber & avocado','Imitation crab','Soy sauce & wasabi']},
+  {id:'hotdog',label:'Hotdog roast 🌭',votes:2,locked:true,ingredients:['Hot dogs','Hot dog buns','Ketchup & mustard','Relish','Chips']},
+  {id:'pizza',label:'Pizza night 🍕',votes:2,locked:true,ingredients:['Pizza dough','Marinara sauce','Mozzarella','Toppings assortment']},
+  {id:'salad',label:'Big salad bar 🥗',votes:0,ingredients:['Mixed greens','Cherry tomatoes','Cucumbers','Dressings variety','Croutons','Grilled chicken']},
+  {id:'sandwich',label:'Sandwich bar 🥪',votes:0,ingredients:['Deli meats assortment','Sliced bread variety','Cheese assortment','Condiments','Pickles & veggies']},
+  {id:'brunch',label:'Breakfast for dinner 🥞',votes:0,ingredients:['Pancake mix','Eggs (dozen)','Bacon or sausage','Maple syrup','Butter','OJ']},
+];
+const DRINKS=[
+  {id:'ipa',label:'West Coast IPA 🍺',checked:false},
+  {id:'lager',label:'Light beer 🍻',checked:false},
+  {id:'white',label:'White wine 🥂',checked:false},
+  {id:'red',label:'Red wine 🍷',checked:false},
+  {id:'rose',label:'Rosé 🌸',checked:false},
+  {id:'seltzer',label:'Hard seltzer 🫧',checked:false},
+  {id:'marg',label:'Margarita mix 🍹',checked:false},
+  {id:'soda',label:'Non-alcoholic / soda 🥤',checked:false},
+  {id:'juice',label:'Juice & kids drinks 🧃',checked:false},
+  {id:'sparkling',label:'Sparkling water 💧',checked:false},
+];
+const MEAL_INGREDIENTS={taco:['Tortillas','Ground beef','Shredded cheese','Salsa','Sour cream','Avocado'],pasta:['Pasta','Marinara sauce','Garlic bread','Parmesan'],bbq:['Burger patties','Buns','BBQ sauce','Corn on the cob'],seafood:['Fresh fish','Lemons','Garlic','Butter','Corn'],salad:['Mixed greens','Cherry tomatoes','Dressing','Croutons'],pizza:['Pizza dough','Mozzarella','Toppings'],hotdog:['Hot dogs','Hot dog buns','Mustard','Ketchup'],sushi:['Sushi rice','Nori','Cucumber','Avocado','Soy sauce'],breakfast:['Eggs','Pancake mix','Bacon','Maple syrup','Butter'],sandwich:['Deli meat','Sliced bread','Cheese','Condiments']};
+const ROOMS=[{id:0,cap:3},{id:1,cap:2},{id:2,cap:2},{id:3,cap:2}];
+
+// State
+let rsvpData={};
+let cooks=[], restrictions=[], myVotes=new Set(), foodVoteId=null;
+let manualGroceries=[], cookItemsDone={}, voteItemsDone={}, drinkItemsDone={};
+let tempMembers=[], tempNights=new Set(), editingFamily=null;
+let roomAssignments={0:[],1:[],2:[],3:[]};
+let waveTaps=0, waveTimer=null, roomsUnlocked=false;
+
+function initials(n){return n.split(/[\s&,/+]+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase();}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+function showTab(name,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='grocery')renderGrocery();
+  if(name==='rooms')renderRooms();
+}
+
+// SECRET TAP
+document.getElementById('wave-trigger').addEventListener('click',()=>{
+  waveTaps++;
+  clearTimeout(waveTimer);
+  if(waveTaps>=3){waveTaps=0;toggleRoomsTab();}
+  else{waveTimer=setTimeout(()=>{waveTaps=0;},1200);}
+});
+function toggleRoomsTab(){
+  roomsUnlocked=!roomsUnlocked;
+  const bar=document.getElementById('tab-bar');
+  const ex=document.getElementById('rooms-tab-btn');
+  if(roomsUnlocked&&!ex){
+    const btn=document.createElement('button');
+    btn.className='tab';btn.id='rooms-tab-btn';btn.textContent='Rooms';
+    btn.onclick=function(){showTab('rooms',this);};
+    bar.appendChild(btn);
+    toast('🔒 Rooms tab unlocked');
+  } else if(!roomsUnlocked&&ex){
+    if(document.getElementById('tab-rooms').classList.contains('active')){
+      document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.getElementById('tab-rsvp').classList.add('active');
+      bar.querySelectorAll('.tab')[0].classList.add('active');
+    }
+    ex.remove();
+  }
+}
+
+// ── RSVP ──
+async function loadRSVPs(){
+  const{data,error}=await sb.from('rsvps').select('*');
+  if(error){console.error(error);return;}
+  rsvpData={};
+  (data||[]).forEach(r=>{rsvpData[r.family_name]=r;});
+  renderFamilies();
+}
+
+function renderFamilies(){
+  const responded=Object.keys(rsvpData).length;
+  const pending=FAMILIES.length-responded;
+  const totalGuests=Object.values(rsvpData).reduce((a,r)=>(r.members||[]).length?a+(r.members||[]).length:a+1,0);
+  document.getElementById('s-responded').textContent=responded;
+  document.getElementById('s-pending').textContent=pending;
+  document.getElementById('s-guests').textContent=totalGuests||'–';
+
+  document.getElementById('family-list').innerHTML=FAMILIES.map((f,i)=>{
+    const r=rsvpData[f.name];
+    const col=COLORS[f.colorIdx%COLORS.length];
+    const responded=!!r;
+    const nights=r?.nights||[];
+    const members=r?.members||[];
+    const nightStr=nights.length===7?'Full week':nights.length>0?`Jul ${18+nights[0]}–${18+nights[nights.length-1]}`:'Dates TBD';
+    const memberRows=members.length
+      ?members.map(m=>`<div class="member-row"><span class="member-name">${m.name}</span><span class="member-type">${m.type}</span><span class="member-dates">${nightStr}</span></div>`).join('')
+      :`<div class="member-row"><span class="member-name" style="color:var(--text2);font-style:italic;">No details yet</span><span class="member-dates">${nightStr}</span></div>`;
+    return `<div class="family-card">
+      <div class="family-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:36px;height:36px;border-radius:50%;background:${col.bg};color:${col.c};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0;">${initials(f.name)}</div>
+          <span class="family-name">${f.name}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="status-pill ${responded?'pill-responded':'pill-pending'}">${responded?'responded':'pending'}</span>
+          <button class="btn btn-sm" onclick="openEdit('${f.name}')">Edit</button>
+        </div>
+      </div>
+      ${memberRows}
+      ${r?.notes?`<div style="font-size:12px;color:var(--text2);margin-top:8px;padding-top:8px;border-top:.5px solid var(--border);">${r.notes}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function openEdit(familyName){
+  editingFamily=familyName;
+  const r=rsvpData[familyName];
+  tempNights=new Set(r?.nights||[]);
+  tempMembers=(r?.members||[]).map(m=>({...m}));
+  document.getElementById('f-name').value=familyName;
+  document.getElementById('f-notes').value=r?.notes||'';
+  document.getElementById('modal-title').textContent='RSVP — '+familyName;
+  renderModalDates();renderTempMembers();
+  document.getElementById('modal').style.display='flex';
+}
+
+function closeModal(){document.getElementById('modal').style.display='none';}
+
+function renderModalDates(){
+  document.getElementById('modal-dates').innerHTML=TRIP_DAYS.map(d=>`<div class="date-cell ${tempNights.has(d.idx)?'selected':''}" onclick="toggleNight(${d.idx})"><span class="dc-day">${d.day}</span><span class="dc-num">${d.num}</span></div>`).join('');
+  const n=tempNights.size;
+  document.getElementById('date-hint').textContent=n===0?'Tap to select your nights':n===7?'Whole week!':n+' night'+(n!==1?'s':'')+' selected';
+}
+function toggleNight(idx){if(tempNights.has(idx))tempNights.delete(idx);else tempNights.add(idx);renderModalDates();}
+function renderTempMembers(){document.getElementById('members-tags').innerHTML=tempMembers.length?tempMembers.map((m,i)=>`<span class="mtag">${m.name} <span style="font-size:10px;color:var(--text3);">(${m.type})</span><button onclick="removeMember(${i})">×</button></span>`).join(''):'<span style="font-size:12px;color:var(--text3);font-style:italic;">No members yet</span>';}
+function addMember(){const n=document.getElementById('m-name').value.trim();const t=document.getElementById('m-type').value;if(!n)return;tempMembers.push({name:n,type:t});document.getElementById('m-name').value='';renderTempMembers();}
+function removeMember(i){tempMembers.splice(i,1);renderTempMembers();}
+
+async function saveRSVP(){
+  const name=document.getElementById('f-name').value.trim();if(!name)return;
+  const nights=Array.from(tempNights).sort((a,b)=>a-b);
+  const notes=document.getElementById('f-notes').value.trim();
+  const btn=document.querySelector('#modal .btn-primary');
+  btn.textContent='Saving...';btn.disabled=true;
+
+  const existing=rsvpData[name];
+  let result;
+  if(existing){
+    result=await sb.from('rsvps').update({nights,members:tempMembers,notes,updated_at:new Date().toISOString()}).eq('id',existing.id);
+  } else {
+    result=await sb.from('rsvps').insert({family_name:name,nights,members:tempMembers,notes});
+  }
+
+  btn.textContent='Save RSVP';btn.disabled=false;
+  if(result.error){toast('Error saving — try again');console.error(result.error);return;}
+  toast('✅ RSVP saved!');
+  closeModal();
+  await loadRSVPs();
+}
+
+// ── FOOD SURVEY ──
+async function loadFoodData(){
+  const[votesRes,cooksRes,restrictRes]=await Promise.all([
+    sb.from('food_votes').select('*'),
+    sb.from('cook_claims').select('*').order('day_idx'),
+    sb.from('dietary_restrictions').select('*'),
+  ]);
+  // Tally dinner votes
+  DINNER_OPTIONS.forEach(d=>{if(!d.locked)d.votes=0;});
+  (votesRes.data||[]).forEach(row=>{
+    (row.dinner_votes||[]).forEach(vid=>{
+      const d=DINNER_OPTIONS.find(x=>x.id===vid);
+      if(d&&!d.locked)d.votes++;
+    });
+    (row.drink_picks||[]).forEach(did=>{
+      const dr=DRINKS.find(x=>x.id===did);
+      if(dr)dr.checked=true;
+    });
+  });
+  cooks=(cooksRes.data||[]).map(r=>({id:r.id,dayIdx:r.day_idx,name:r.cook_name,meal:r.meal}));
+  restrictions=(restrictRes.data||[]).map(r=>({id:r.id,what:r.what,who:r.who}));
+  renderDinnerVotes();renderCooks();renderRestrictions();renderDrinks();
+}
+
+function renderDinnerVotes(){
+  document.getElementById('dinner-votes').innerHTML=DINNER_OPTIONS.map(d=>`<div class="vote-btn ${myVotes.has(d.id)?'voted':''}" onclick="${d.locked?'':(`toggleVote('${d.id}')`)}" style="${d.locked?'opacity:.65;cursor:default;':''}"><div>${d.label}${d.locked?' <span style="font-size:10px;">(locked in)</span>':''}</div><div class="vote-count">${d.votes} vote${d.votes!==1?'s':''}</div></div>`).join('');
+  const max=Math.max(...DINNER_OPTIONS.map(d=>d.votes),1);
+  document.getElementById('dinner-results').innerHTML=[...DINNER_OPTIONS].sort((a,b)=>b.votes-a.votes).map(d=>`<div class="vote-bar-row"><span class="vote-bar-label">${d.label}</span><div class="vote-bar-track"><div class="vote-bar-fill" style="width:${Math.round(d.votes/max*100)}%"></div></div><span class="vote-bar-num">${d.votes}</span></div>`).join('');
+}
+
+async function toggleVote(id){
+  const d=DINNER_OPTIONS.find(x=>x.id===id);if(!d||d.locked)return;
+  if(myVotes.has(id)){myVotes.delete(id);}else{myVotes.add(id);}
+  // Upsert vote record
+  const voterName='guest-'+Math.random().toString(36).slice(2,6);
+  await sb.from('food_votes').upsert({
+    id:foodVoteId||undefined,
+    voter_name:voterName,
+    dinner_votes:Array.from(myVotes),
+    drink_picks:DRINKS.filter(x=>x.checked).map(x=>x.id),
+  });
+  await loadFoodData();
+  renderGrocery();
+}
+
+function renderCooks(){
+  document.getElementById('cook-day').innerHTML=DAY_LABELS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+  document.getElementById('cook-list').innerHTML=cooks.length?cooks.map(c=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:.5px solid var(--border);font-size:13px;"><span style="color:var(--text3);width:80px;flex-shrink:0;">${DAY_LABELS[c.dayIdx].split(' ').slice(0,2).join(' ')}</span><span style="flex:1;">${c.meal}</span><span style="color:var(--text2);">${c.name}</span></div>`).join(''):'<div class="empty-state">No one has claimed a night yet</div>';
+}
+
+async function addCook(){
+  const dayIdx=parseInt(document.getElementById('cook-day').value);
+  const name=document.getElementById('cook-name').value.trim();
+  const meal=document.getElementById('cook-meal').value.trim();
+  if(!name||!meal)return;
+  // Remove existing claim for same day
+  const existing=cooks.find(c=>c.dayIdx===dayIdx);
+  if(existing){await sb.from('cook_claims').delete().eq('id',existing.id);}
+  await sb.from('cook_claims').insert({day_idx:dayIdx,cook_name:name,meal});
+  document.getElementById('cook-name').value='';document.getElementById('cook-meal').value='';
+  toast('🍳 Night claimed!');
+  await loadFoodData();renderGrocery();
+}
+
+function renderRestrictions(){
+  document.getElementById('rtags').innerHTML=restrictions.length?restrictions.map(r=>`<span class="rtag">${r.what} <span style="color:var(--text3);font-size:11px;">(${r.who})</span><button onclick="removeRestriction('${r.id}')">×</button></span>`).join(''):'<span style="font-size:13px;color:var(--text3);font-style:italic;">None so far — lucky crew!</span>';
+}
+async function addRestriction(){
+  const what=document.getElementById('restriction-input').value.trim();
+  const who=document.getElementById('restriction-who').value.trim();
+  if(!what)return;
+  await sb.from('dietary_restrictions').insert({what,who:who||'someone'});
+  document.getElementById('restriction-input').value='';document.getElementById('restriction-who').value='';
+  await loadFoodData();
+}
+async function removeRestriction(id){
+  await sb.from('dietary_restrictions').delete().eq('id',id);
+  await loadFoodData();
+}
+
+function renderDrinks(){
+  document.getElementById('drink-list').innerHTML=DRINKS.map((d,i)=>`<div class="drink-option"><input type="checkbox" id="drink-${i}" ${d.checked?'checked':''} onchange="toggleDrink(${i})" /><label for="drink-${i}" style="font-size:13px;color:var(--text);cursor:pointer;margin:0;">${d.label}</label></div>`).join('');
+}
+async function toggleDrink(i){
+  DRINKS[i].checked=!DRINKS[i].checked;
+  await sb.from('food_votes').upsert({
+    id:foodVoteId||undefined,
+    voter_name:'guest-drinks',
+    dinner_votes:Array.from(myVotes),
+    drink_picks:DRINKS.filter(x=>x.checked).map(x=>x.id),
+  });
+  renderGrocery();
+}
+
+// ── GROCERY ──
+function mealToIngredients(t){const k=t.toLowerCase();for(const[key,items] of Object.entries(MEAL_INGREDIENTS)){if(k.includes(key))return items.map(i=>({text:i,cat:'Pantry'}));}return [{text:'Ingredients for: '+t,cat:'Other'}];}
+
+function renderGrocerySection(cid,items,doneStore){
+  const el=document.getElementById(cid);
+  if(!items.length){el.innerHTML='<div class="empty-state">Nothing here yet</div>';return;}
+  el.innerHTML=items.map((item,i)=>{const key=cid+i;const done=doneStore[key]||false;return `<div class="grocery-item ${done?'done':''}"><input type="checkbox" ${done?'checked':''} onchange="toggleAutoItem('${cid}',${i})" style="width:16px;height:16px;accent-color:var(--green);flex-shrink:0;" /><span class="gitem-text" style="flex:1;">${item.text}</span><span class="cat-badge">${item.cat}</span></div>`;}).join('');
+}
+function toggleAutoItem(cid,i){const key=cid+i;if(cid==='grocery-cook-list')cookItemsDone[key]=!cookItemsDone[key];else if(cid==='grocery-votes-list')voteItemsDone[key]=!voteItemsDone[key];else if(cid==='grocery-drinks-list')drinkItemsDone[key]=!drinkItemsDone[key];renderGrocery();}
+
+function renderGrocery(){
+  const cookItems=cooks.flatMap(c=>mealToIngredients(c.meal));
+  renderGrocerySection('grocery-cook-list',cookItems,cookItemsDone);
+  const seen=new Set();
+  const voteItems=DINNER_OPTIONS.filter(d=>d.votes>0).sort((a,b)=>b.votes-a.votes).slice(0,3).flatMap(d=>d.ingredients.map(ing=>({text:ing,cat:'Pantry'}))).filter(v=>{if(seen.has(v.text))return false;seen.add(v.text);return true;});
+  renderGrocerySection('grocery-votes-list',voteItems,voteItemsDone);
+  const drinkItems=DRINKS.filter(d=>d.checked).map(d=>({text:d.label,cat:'Drinks'}));
+  renderGrocerySection('grocery-drinks-list',drinkItems,drinkItemsDone);
+  document.getElementById('grocery-manual-list').innerHTML=manualGroceries.length?manualGroceries.map((g,i)=>`<div class="grocery-item ${g.done?'done':''}"><input type="checkbox" ${g.done?'checked':''} onchange="toggleManual(${i})" style="width:16px;height:16px;accent-color:var(--green);flex-shrink:0;" /><span class="gitem-text" style="flex:1;">${g.text}</span><span class="cat-badge">${g.cat}</span><button class="rm-btn" onclick="removeManual(${i})">×</button></div>`).join(''):'<div class="empty-state">Add items manually below</div>';
+  const totalAuto=cookItems.length+voteItems.length+drinkItems.length;
+  const totalDone=Object.values(cookItemsDone).filter(Boolean).length+Object.values(voteItemsDone).filter(Boolean).length+Object.values(drinkItemsDone).filter(Boolean).length+manualGroceries.filter(g=>g.done).length;
+  document.getElementById('grocery-summary').innerHTML=`<div class="gstat"><span class="gsnum">${totalAuto+manualGroceries.length}</span> total items</div><div class="gstat"><span class="gsnum">${totalAuto}</span> auto-generated</div><div class="gstat"><span class="gsnum">${totalDone}</span> checked off</div>`;
+}
+function toggleManual(i){manualGroceries[i].done=!manualGroceries[i].done;renderGrocery();}
+function removeManual(i){manualGroceries.splice(i,1);renderGrocery();}
+function addManualGrocery(){const val=document.getElementById('grocery-input').value.trim();const cat=document.getElementById('grocery-cat').value;if(!val)return;manualGroceries.push({text:val,cat,done:false});document.getElementById('grocery-input').value='';renderGrocery();}
+
+// ── ROOMS ──
+function getAllPeople(){
+  const people=[];
+  FAMILIES.filter(f=>f.id!=='janet').forEach(f=>{
+    const r=rsvpData[f.name];
+    const members=r?.members||[{name:f.name,type:'adult'}];
+    members.forEach(m=>{people.push({name:m.name,type:m.type,colorIdx:f.colorIdx});});
+  });
+  return people;
+}
+function getAssignedNames(){const s=new Set();Object.values(roomAssignments).forEach(arr=>arr.forEach(p=>s.add(p.name)));return s;}
+
+function renderRooms(){
+  const all=getAllPeople();
+  const assigned=getAssignedNames();
+  const unassigned=all.filter(p=>!assigned.has(p.name));
+  document.getElementById('rooms-summary').innerHTML=`<div class="stat"><div class="stat-num">${assigned.size}</div><div class="stat-label">Assigned</div></div><div class="stat"><div class="stat-num">${all.length-assigned.size}</div><div class="stat-label">Unassigned</div></div><div class="stat"><div class="stat-num">4</div><div class="stat-label">Rooms</div></div>`;
+  document.getElementById('unassigned-pool').innerHTML=unassigned.length?unassigned.map(p=>{const col=COLORS[p.colorIdx%COLORS.length];return `<button class="pool-person" onclick="autoAssign('${p.name}')"><div style="width:18px;height:18px;border-radius:50%;background:${col.bg};color:${col.c};display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:500;">${p.name[0]}</div>${p.name} <span style="font-size:10px;color:var(--text3);">(${p.type})</span></button>`;}).join(''):'<div class="empty-state">Everyone is assigned!</div>';
+  ROOMS.forEach(room=>{
+    const ra=roomAssignments[room.id]||[];
+    const capEl=document.getElementById('cap-'+room.id);
+    capEl.textContent=ra.length+' / '+room.cap;
+    capEl.className='cap-pill '+(ra.length>room.cap?'cap-over':ra.length===room.cap?'cap-warn':'cap-ok');
+    document.getElementById('assign-sel-'+room.id).innerHTML=unassigned.map(p=>`<option value="${p.name}">${p.name} (${p.type})</option>`).join('')||'<option value="">Nobody left</option>';
+    document.getElementById('assigned-'+room.id).innerHTML=ra.length?ra.map((p,i)=>{const col=COLORS[p.colorIdx%COLORS.length];return `<div class="assigned-person"><div class="assigned-person-name"><div class="mini-av" style="background:${col.bg};color:${col.c};">${p.name[0]}</div><span>${p.name}</span><span style="font-size:11px;color:var(--text3);margin-left:3px;">(${p.type})</span></div><button class="unassign-btn" onclick="unassignPerson(${room.id},${i})">×</button></div>`;}).join(''):'<div class="empty-state" style="padding:6px 0;">No one assigned yet</div>';
+  });
+}
+function assignPerson(roomId){const sel=document.getElementById('assign-sel-'+roomId);const name=sel.value;if(!name)return;const p=getAllPeople().find(x=>x.name===name);if(!p)return;roomAssignments[roomId].push(p);renderRooms();}
+function unassignPerson(roomId,idx){roomAssignments[roomId].splice(idx,1);renderRooms();}
+function autoAssign(name){const p=getAllPeople().find(x=>x.name===name);if(!p)return;for(const room of ROOMS){if((roomAssignments[room.id]||[]).length<room.cap){roomAssignments[room.id].push(p);renderRooms();return;}}roomAssignments[0].push(p);renderRooms();}
+
+// ── INIT ──
+async function init(){
+  await Promise.all([loadRSVPs(),loadFoodData()]);
+  renderGrocery();
+}
+init();
+</script>
+</body>
+</html>
